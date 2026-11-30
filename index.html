@@ -244,11 +244,11 @@ var MENU={
 3:[['Nasi merah 1 centong + ikan bakar + tumis kangkung',620],['Nasi merah 1 centong + ayam panggang tanpa kulit + capcay',650],['Pepes ikan + nasi merah 1 centong + lalapan + tempe',640],['Nasi merah 1 centong + tahu-tempe bacem panggang + sayur asem + telur rebus',650],['Soto ayam bening + nasi 1 centong + telur rebus',600],['Ikan tongkol bumbu kuning + tumis buncis + nasi merah 1 centong',640],['Gado-gado: sayur, telur, tempe, 1 potong lontong, bumbu kacang secukupnya',650]]};
 var FOODS=[['nasi putih',200,'1 centong'],['nasi merah',170,'1 centong'],['nasi goreng',350,'1 piring'],['nasi uduk',300,'1 porsi'],['lontong',120,'1 potong'],['bubur ayam',350,'1 mangkuk'],['mie goreng',400,'1 piring'],['mie ayam',450,'1 mangkuk'],['bakso',350,'1 mangkuk'],['soto ayam',250,'1 mangkuk'],['gado-gado',350,'1 porsi'],['pecel',300,'1 porsi'],['sate ayam',33,'1 tusuk'],['rendang',200,'1 potong'],['ayam goreng',260,'1 potong'],['ayam panggang',200,'1 potong'],['ikan bakar',180,'1 potong'],['ikan goreng',200,'1 potong'],['pepes ikan',150,'1 porsi'],['tempe goreng',80,'1 potong'],['tempe',70,'1 potong'],['tahu',40,'1 potong'],['telur rebus',75,'1 butir'],['telur dadar',110,'1 butir'],['telur orak-arik',100,'1 butir'],['telur',80,'1 butir'],['roti gandum',70,'1 lembar'],['roti tawar',75,'1 lembar'],['oatmeal',150,'1 mangkuk'],['granola',120,'3 sdm'],['yoghurt',100,'1 cup'],['susu',150,'1 gelas'],['smoothie',200,'1 gelas'],['pisang goreng',120,'1 buah'],['pisang',100,'1 buah'],['apel',95,'1 buah'],['jeruk',60,'1 buah'],['pepaya',100,'1 piring'],['alpukat',120,'1/2 buah'],['almond',7,'1 butir'],['kacang tanah',160,'1 genggam'],['kacang mete',160,'1 genggam'],['selai kacang',95,'1 sdm'],['edamame',190,'1 mangkuk'],['mentimun',15,'1 buah'],['tomat',20,'1 buah'],['tumis kangkung',80,'1 porsi'],['tumis buncis',80,'1 porsi'],['capcay',120,'1 porsi'],['sayur asem',70,'1 mangkuk'],['whey',120,'1 scoop'],['kopi susu',120,'1 gelas'],['teh manis',100,'1 gelas'],['kopi',5,'1 cangkir'],['donat',250,'1 buah'],['biskuit',50,'1 keping']];
 function allFoods(){return S.myFoods.map(function(f){return [f.name.toLowerCase(),f.kcal,'tersimpan'];}).concat(FOODS);}
-function simpanPilihan(name,kcal){
+function simpanPilihan(name,kcal,m){
   name=String(name).trim().slice(0,80);kcal=Math.round(kcal);if(!name||!(kcal>0))return;
   var low=name.toLowerCase();
   S.myFoods=S.myFoods.filter(function(f){return f.name.toLowerCase()!==low;});
-  S.myFoods.unshift({name:name,kcal:kcal});
+  S.myFoods.unshift({name:name,kcal:kcal,m:m});
   if(S.myFoods.length>200)S.myFoods.length=200;
 }
 function est(s){
@@ -369,7 +369,7 @@ Object.keys(GYM).forEach(function(k){GYM[k].t=CATATAN_GYM;});
 function routineOf(title,dn){var s=String(title).toLowerCase();if(/pemanasan|peregangan/.test(s))return WARM[dn];if(/gym|berat|beban|angkat/.test(s))return GYM[dn];return null;}
 var openFd={};
 function failId(id,m){var e=document.getElementById(id);if(e)e.textContent=m;}
-function routineHtml(i,dn){var h=routineHtml0(i,dn);return /pemanasan|peregangan/i.test(i.title)?h+stxHtml():h;}
+function routineHtml(i,dn){var s=String(i.title).toLowerCase();if(/pemanasan|peregangan/.test(s))return stxHtml();if(/gym|berat|beban|angkat/.test(s))return gymHtml(dn);return '';}
 function routineHtml0(i,dn){
   var r=routineOf(i.title,dn);if(!r)return '';
   var key='r'+i.id,tot=r.s.reduce(function(a,x){return a+x[2];},0);
@@ -385,14 +385,14 @@ function foodBlock(t,key,ids,label){
     sum+=c.kcal;
     li+='<div class="fl"><div><b>'+esc(c.name)+'</b><small>'+c.kcal+' kkal</small></div><button class="ic rm" data-del="cal:'+idx+'" aria-label="Hapus '+esc(c.name)+'" title="Hapus">'+IC.trash+'</button></div>';
   });
-  var chips=S.myFoods.slice(0,6).map(function(f,i){return '<button class="sm" data-quick="'+key+':'+i+'">'+esc(f.name)+' · '+f.kcal+'</button>';}).join('');
+  var ord=S.myFoods.map(function(f,i){return i;}).sort(function(a,b){return (S.myFoods[b].m===key)-(S.myFoods[a].m===key);}),chips=ord.slice(0,6).map(function(i){var f=S.myFoods[i];return '<button class="sm" data-quick="'+key+':'+i+'">'+esc(f.name)+' · '+f.kcal+'</button>';}).join('');
   return '<details class="fd" data-fd="'+key+'"'+(openFd[key]?' open':'')+'><summary>'+label+(sum?' · '+sum+' kkal':'')+'</summary>'+li+
     (chips?'<p class="note" style="margin:6px 0 0">Pilihan tersimpan, ketuk untuk menambah:</p><div class="chips">'+chips+'</div>':'')+
-    '<div class="ff"><div class="row"><input type="text" class="fn" list="fl" autocomplete="off" placeholder="Makanan, mis. 2 telur rebus + nasi merah" aria-label="Nama makanan"><input type="number" class="fk" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><p class="note hint">Ketik menu, kkal terisi otomatis sebagai perkiraan. Bisa diubah manual.</p><label class="chk"><input type="checkbox" class="fs" checked> Simpan ke pilihan</label><div class="row"><button class="btn" data-addfood="'+key+'">Tambah makanan</button></div><p class="err ferr"></p></div></details>';
+    '<div class="ff"><div class="row"><input type="text" class="fn" list="fl" autocomplete="off" placeholder="Makanan, mis. 2 telur rebus + nasi merah" aria-label="Nama makanan"><input type="number" class="fk" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><p class="note hint">Ketik menu, kkal terisi otomatis sebagai perkiraan. Bisa diubah manual.</p><p class="note">Menu dan kkal yang dicatat otomatis tersimpan di pilihan.</p><div class="row"><button class="btn" data-addfood="'+key+'">Tambah makanan</button></div><p class="err ferr"></p></div></details>';
 }
 function myFoodsCard(){
   var li=S.myFoods.map(function(f,i){return '<div class="fl"><div><b>'+esc(f.name)+'</b><small>'+f.kcal+' kkal</small></div><button class="ic rm" data-del="myf:'+i+'" aria-label="Hapus '+esc(f.name)+'" title="Hapus">'+IC.trash+'</button></div>';}).join('');
-  return '<div class="card"><details class="fd" data-fd="myf" style="margin-top:0"'+(openFd.myf?' open':'')+'><summary>Pilihan makanan dan minuman tersimpan ('+S.myFoods.length+')</summary>'+(li||'<p class="note">Belum ada. Centang Simpan ke pilihan saat mencatat makanan, atau tambahkan di bawah.</p>')+
+  return '<div class="card"><details class="fd" data-fd="myf" style="margin-top:0"'+(openFd.myf?' open':'')+'><summary>Pilihan makanan dan minuman tersimpan ('+S.myFoods.length+')</summary>'+(li||'<p class="note">Belum ada. Menu yang dicatat akan tersimpan otomatis di sini, atau tambahkan di bawah.</p>')+
     '<div class="row"><input type="text" id="mfn" placeholder="Nama, mis. Teh manis 1 gelas" maxlength="60" aria-label="Nama makanan atau minuman"><input type="number" id="mfk" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><div class="row"><button class="btn" data-add="myfood">Simpan ke pilihan</button></div><p class="err" id="errmf"></p></details></div>';
 }
 function waterCard(t){
@@ -430,7 +430,6 @@ function vHari(){
       body='<div class="row" style="margin-top:0"><input type="time" id="et" value="'+i.time+'" aria-label="Jam"><input type="text" id="en" value="'+esc(i.title)+'" aria-label="Nama kegiatan"><input type="text" id="es" value="'+esc(i.sub)+'" placeholder="Catatan atau menu" aria-label="Catatan"></div><div class="act"><button class="sm" data-save="'+i.id+'">Simpan</button><button class="ic rm" data-hide="'+i.id+'" aria-label="Hapus hari ini" title="Hapus hari ini">'+IC.trash+'</button><button class="sm" data-cancel="1">Batal</button></div>';
     }else{
       body='<div class="rr"><label><input type="checkbox" data-done="'+i.id+'"'+(d?' checked':'')+'><span><b>'+esc(i.title)+'</b>'+(i.sub?'<small>'+esc(i.sub)+(i.kk?' (±'+i.kk+' kkal)':'')+'</small>':'')+'</span></label><div class="ib"><button class="ic" data-edit="'+i.id+'" aria-label="Ubah '+esc(i.title)+'" title="Ubah">'+IC.edit+'</button><button class="ic rm" data-hide="'+i.id+'" aria-label="Hapus '+esc(i.title)+' hari ini" title="Hapus hari ini">'+IC.trash+'</button></div></div>'+
-        (i.kk?'<div class="act">'+(logged.indexOf(i.id)>-1?'<span class="tag">Menu saran sudah dicatat</span>':'<button class="sm" data-logmenu="'+i.id+'">Catat menu saran</button>')+'</div>':'')+
         (i.k==='meal'?foodBlock(t,i.id,mealIds,'Catat makanan'):'')+
         (i.k==='move'?routineHtml(i,dn):'');
     }
@@ -476,12 +475,12 @@ document.addEventListener('click',function(e){
     var ff=b.closest('.ff'),fn=ff.querySelector('.fn').value.trim(),fk=parseInt(ff.querySelector('.fk').value,10),fe=ff.querySelector('.ferr');
     if(!fn||!(fk>0)){fe.textContent='Isi nama makanan dan kalorinya dulu.';return;}
     var tk2=dk(new Date());(S.cal[tk2]=S.cal[tk2]||[]).push({name:fn,kcal:fk,m:d.addfood});
-    var fsb=ff.querySelector('.fs');if(fsb&&fsb.checked)simpanPilihan(fn,fk);
+    simpanPilihan(fn,fk,d.addfood);
     openFd[d.addfood]=true;save();render();return;}
   if(d.quick!==undefined){
     var qp=d.quick.split(':'),qk=qp[0],qi=+qp[1],qf=S.myFoods[qi];if(!qf)return;
     var tq=dk(new Date());(S.cal[tq]=S.cal[tq]||[]).push({name:qf.name,kcal:qf.kcal,m:qk});
-    S.myFoods.splice(qi,1);S.myFoods.unshift(qf);openFd[qk]=true;save();render();return;}
+    S.myFoods.splice(qi,1);qf.m=qk;S.myFoods.unshift(qf);openFd[qk]=true;save();render();return;}
   if(d.add==='water'){var ml=parseInt($('#wml').value,10);if(!(ml>0&&ml<=3000)){failId('errwm','Isi jumlah air 1 sampai 3000 ml.');return;}var wk1=dk(new Date());S.water[wk1]=(S.water[wk1]||0)+ml;save();render();return;}
   if(d.add==='myfood'){var mn=$('#mfn').value.trim(),mk=parseInt($('#mfk').value,10);if(!mn||!(mk>0)){failId('errmf','Isi nama dan kalorinya dulu.');return;}simpanPilihan(mn,mk);openFd.myf=true;save();render();return;}
   if(d.sub){sub=d.sub;render();return;}
@@ -511,6 +510,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target;
+  if(t.dataset.gx){var gk=dk(new Date());S.gx=S.gx||{};var ga=S.gx[gk]||[];S.gx[gk]=t.checked?ga.concat(t.dataset.gx):ga.filter(function(x){return x!==t.dataset.gx;});save();render();return;}
   if(t.dataset.stx){var sk=dk(new Date());S.st=S.st||{};var sa=S.st[sk]||[];S.st[sk]=t.checked?sa.concat(t.dataset.stx):sa.filter(function(x){return x!==t.dataset.stx;});save();render();return;}
   if(t.dataset.done){var k=dk(new Date());var arr=S.done[k]||[];
     arr=t.checked?arr.concat(t.dataset.done):arr.filter(function(x){return x!==t.dataset.done;});
@@ -627,6 +627,39 @@ function stxHtml(){
   var d=((S.st||{})[dk(new Date())])||[],n=STX.filter(function(x){return d.indexOf(x[0])>-1;}).length;
   return '<details class="fd" data-fd="stx"'+(openFd.stx!==false?' open':'')+'><summary>Peregangan 5 gerakan ('+n+'/5)</summary>'+STX.map(function(x){var c=d.indexOf(x[0])>-1;
     return '<div class="sx'+(c?' dn':'')+'">'+x[4]+'<label><input type="checkbox" data-stx="'+x[0]+'"'+(c?' checked':'')+'><span><b>'+x[1]+'</b><small>'+x[2]+'. '+x[3]+'.</small></span></label></div>';}).join('')+'</details>';}
+/* latihan harian (acuan: program sixpack di rumah) */
+var PS={
+pushup:'<circle cx="82" cy="44" r="6"/><path d="M76 52L16 80M76 52V90M16 80V90"/>',
+knee:'<circle cx="82" cy="44" r="6"/><path d="M76 52L46 76L40 90L16 86M76 52V90"/>',
+plank:'<circle cx="84" cy="52" r="6"/><path d="M78 60L14 82V90M78 60V90H92"/>',
+side:'<circle cx="70" cy="30" r="6"/><path d="M66 42L16 88M66 42V90H80M66 42L82 24"/>',
+crunch:'<circle cx="34" cy="56" r="6"/><path d="M40 62L56 86L72 64L84 90M38 64L28 54"/>',
+legr:'<circle cx="14" cy="84" r="6"/><path d="M20 88H56L76 36"/>',
+revc:'<circle cx="14" cy="84" r="6"/><path d="M20 88H52Q58 88 60 78L66 60L50 52"/>',
+bike:'<circle cx="32" cy="56" r="6"/><path d="M38 62L50 86L66 64L58 46M50 86L84 80M38 64L28 54"/>',
+squat:'<circle cx="50" cy="24" r="7"/><path d="M46 34L36 62L62 66L58 92M46 36L72 40"/>',
+lunge:'<circle cx="50" cy="20" r="7"/><path d="M50 30V56L66 74V92M50 56L34 78L22 90"/>',
+bridge:'<circle cx="14" cy="86" r="6"/><path d="M22 88L54 60L72 66L74 92M22 90H40"/>',
+super:'<circle cx="88" cy="66" r="6"/><path d="M82 72L44 88L10 76M82 72L92 60"/>',
+mount:'<circle cx="82" cy="40" r="6"/><path d="M76 48L30 70L12 88M76 48V90M30 70L52 72L56 86"/>',
+jack:'<circle cx="50" cy="16" r="7"/><path d="M50 24V56M50 56L30 90M50 56L70 90M50 32L22 12M50 32L78 12"/>',
+dead:'<circle cx="14" cy="84" r="6"/><path d="M20 88H50M50 88V62H74M30 88V60L40 52"/>',
+walk:'<circle cx="50" cy="16" r="7"/><path d="M50 24V56M50 56L38 90M50 56L64 76L60 92M50 32L36 48M50 32L64 46"/>',
+reach:'<circle cx="50" cy="26" r="7"/><path d="M50 34V62M50 62L38 92M50 62L62 92M50 40L36 14M50 40L64 14"/>',
+bed:'<circle cx="22" cy="62" r="6"/><path d="M10 82V50M10 74H90V58H34V74M90 74V84"/>'};
+var GX={
+1:['Upper Body + Abs','30-45 menit',[['pushup','Push-up','3 x 8-12'],['knee','Knee Push-up','2 x 10'],['plank','Plank','3 x 30 detik'],['crunch','Crunch','3 x 15'],['legr','Leg Raise','2 x 10']]],
+2:['Cardio','30-40 menit',[['walk','Jalan cepat','30 menit'],['mount','Mountain Climbers','3 x 20'],['jack','Jumping Jacks','3 x 30 detik']]],
+3:['Lower Body + Abs','30-45 menit',[['squat','Squat','3 x 15'],['lunge','Reverse Lunges','3 x 10 per kaki'],['bridge','Glute Bridge','3 x 15'],['revc','Reverse Crunch','3 x 12'],['side','Side Plank','2 x 20 detik']]],
+4:['Recovery','15-20 menit',[['walk','Jalan santai','15-20 menit'],['reach','Peregangan','ringan, tanpa memaksa']]],
+5:['Full Body + Abs','30-45 menit',[['pushup','Push-up','3 x 10'],['squat','Squat','3 x 15'],['super','Superman','3 x 12'],['bike','Bicycle Crunch','3 x 20'],['plank','Plank','3 x 30-40 detik']]],
+6:['Cardio + Core','30-45 menit',[['walk','Jalan cepat','20 menit'],['mount','Mountain Climbers','3 x 20'],['dead','Dead Bug','3 x 12'],['legr','Leg Raise','2 x 10']]],
+0:['Istirahat','',[['bed','Pemulihan otot','istirahatkan tubuh'],['bed','Tidur 7-9 jam','jaga kualitas tidur'],['walk','Boleh jalan santai','opsional']]]};
+function gymHtml(dn){
+  var g=GX[dn],d=((S.gx||{})[dk(new Date())])||[],n=0;
+  var rows=g[2].map(function(x,i){var id=dn+'_'+i,c=d.indexOf(id)>-1;if(c)n++;
+    return '<div class="sx'+(c?' dn':'')+'">'+SV(PS[x[0]])+'<label><input type="checkbox" data-gx="'+id+'"'+(c?' checked':'')+'><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></label></div>';}).join('');
+  return '<details class="fd" data-fd="gx"'+(openFd.gx!==false?' open':'')+'><summary>Latihan hari ini: '+g[0]+(g[1]?' ('+g[1]+')':'')+' · '+n+'/'+g[2].length+'</summary>'+rows+(dn?'<p class="note">Pemanasan 5 menit sebelum latihan. Istirahat 60-90 detik antar set.</p>':'')+'</details>';}
 /* mulai */
 applyTheme(curTheme());
 (function(){var s=null;try{s=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
