@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hidup Sehat</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<script>try{var _t=localStorage.getItem("hidupsehat.theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <style>
 :root{--bg:#eaf1f5;--surface:#fff;--ink:#14303f;--mute:#5a7282;--line:#cddce5;--meal:#c46d14;--move:#23704f;--sleep:#4650b0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b23;--surface:#172833;--ink:#e6eef3;--mute:#93aab8;--line:#27404e;--meal:#f0a455;--move:#5cc597;--sleep:#9aa2f4;color-scheme:dark}}
@@ -106,12 +107,13 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 <body>
 <main>
 <div style="margin-bottom:10px"><a class="sm" href="./" style="display:inline-block;text-decoration:none" aria-label="Kembali ke menu">← Menu</a></div>
-<div class="hd"><h1>Hidup Sehat</h1><button class="sm" data-refresh="1" aria-label="Muat ulang aplikasi">Muat ulang</button></div>
+<div class="hd"><h1>Hidup Sehat</h1><div class="act" style="margin:0"><button class="sm" id="thm" data-theme-t="1"></button><button class="sm" data-refresh="1" aria-label="Muat ulang aplikasi">Muat ulang</button></div></div>
+<div id="acct" class="hd" style="font-size:.9rem"></div>
 <div class="tabs" id="tabs" role="tablist"></div>
 <div id="app"></div>
 </main>
 <script>
-var KEY='hidupsehat.v1';
+var KEY='hidupsehat.v1',LEGACY='hidupsehat.v1';
 var DAYS=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 var FULL=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 var ORDER=[1,2,3,4,5,6,0];
@@ -119,8 +121,8 @@ var DEF={meals:[{id:1,time:'08:00',name:'Sarapan',note:''},{id:2,time:'12:30',na
 workouts:[0,1,2,3,4,5,6].map(function(d){return {id:5+d,day:d,time:'07:00',name:'Pemanasan & peregangan',min:15};}).concat([0,1,2,3,4,5,6].map(function(d,i){return {id:12+i,day:d,time:'20:00',name:'Gym / olahraga berat',min:30};})),
 sleep:{bed:'22:00',wake:'06:30'},log:[],done:{},next:30,v:4,ov:{},menu:{},profile:{sex:'p',age:'',h:'',w:'',goal:'jaga',act:1.4,tw:''},water:{},cal:{},weights:[],myFoods:[]};
 function load(){try{var r=localStorage.getItem(KEY);if(r){var s=JSON.parse(r),o=Object.assign(JSON.parse(JSON.stringify(DEF)),s);var n=JSON.parse(JSON.stringify(DEF));if(!(s.v>=2)){o.meals=n.meals;o.sleep=n.sleep;}if(!(s.v>=3)){o.workouts=n.workouts;o.next=Math.max(s.next||0,n.next);o.v=3;}if(!(s.v>=4)){o.workouts.forEach(function(w){if(w.name==='Gym / olahraga berat'&&w.min===60)w.min=30;});o.v=4;}return o;}}catch(e){}return JSON.parse(JSON.stringify(DEF));}
-var S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var S=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'.d','1');}catch(e){}dirty=true;seq++;sched();}
 function $(s){return document.querySelector(s);}
 function pad(n){return String(n).padStart(2,'0');}
 function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -397,7 +399,8 @@ function waterCard(t){
     '<div class="row"><input type="number" id="wml" min="1" max="3000" inputmode="numeric" placeholder="Isi sendiri, ml (mis. 350)" aria-label="Jumlah air manual dalam ml"><button class="btn" data-add="water">Tambah air</button></div><p class="err" id="errwm"></p>'+
     '<div class="row"><button class="btn" data-water="250">+ Gelas 250</button><button class="btn" data-water="500">+ Botol 500</button><button class="del" data-water="-250">Kurangi 250</button></div></div>';
 }
-function weightCard(t){
+function weightCard(t){return weightCard0(t)+chartCard();}
+function weightCard0(t){
   var ws=S.weights.slice().sort(function(a,b){return a.date.localeCompare(b.date);});
   var tw=ws.filter(function(x){return x.date===t;})[0],prev=ws.filter(function(x){return x.date<t;}).pop(),info;
   if(tw&&prev){var df=tw.w-prev.w;info='Hari ini '+tw.w+' kg, '+(Math.abs(df)<0.05?'sama dengan':(df>0?'naik ':'turun ')+Math.abs(df).toFixed(1)+' kg dari')+' catatan sebelumnya ('+prev.w+' kg).';}
@@ -452,6 +455,8 @@ document.addEventListener('input',function(e){
 document.addEventListener('toggle',function(e){var t=e.target;if(t.id==='defd')openDef=t.open;if(t.dataset&&t.dataset.fd)openFd[t.dataset.fd]=t.open;},true);
 
 function render(){
+  var ac=$('#acct');if(ac)ac.innerHTML=sess?'<span>Masuk: <b>'+esc(sess.user)+'</b></span><span id="sst" class="note" style="margin:0">'+esc(stxt)+'</span><button class="sm" data-logout="1">Keluar</button>':'';
+  if(!sess){$('#tabs').innerHTML='';$('#app').innerHTML=authHtml();return;}
   $('#tabs').innerHTML=[['today','Hari ini'],['profil','Profil']].map(function(p){return '<button role="tab" aria-selected="'+(tab===p[0])+'" data-tab="'+p[0]+'">'+p[1]+'</button>';}).join('');
   $('#app').innerHTML={today:vHari,catat:vCatat,profil:vProfil}[tab]();
 }
@@ -461,6 +466,10 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   var d=b.dataset;
   if(d.tab){tab=d.tab;render();return;}
+  if(d.am){amode=d.am;render();return;}
+  if(d.wr!==undefined){wr=+d.wr;render();return;}
+  if(d.themeT){cycleTheme();return;}
+  if(d.logout){logout();return;}
   if(act(d))return;
   if(d.addfood!==undefined){
     var ff=b.closest('.ff'),fn=ff.querySelector('.fn').value.trim(),fk=parseInt(ff.querySelector('.fk').value,10),fe=ff.querySelector('.ferr');
@@ -506,7 +515,109 @@ document.addEventListener('change',function(e){
     S.done[k]=arr;save();render();return;}
   if(t.dataset.sleep&&t.value){S.sleep[t.dataset.sleep]=t.value;save();render();}
 });
-render();
+/* ===== Akun, sinkron, tema, grafik ===== */
+var API='https://script.google.com/macros/s/AKfycbyTPCjil-VI7ubYQdKThgNMJZCnA1DOlNloZMgKFvSu2HiUjyNJgezPGImqsZhzm9-AaA/exec'; // URL Web App Apps Script (berakhiran /exec)
+var SK='hidupsehat.session',sess=null,srvRev=0,dirty=false,seq=0,pushT=null,busy=false,stxt='',amode='in',wr=30;
+var MSG={bad:'Nama pengguna atau kata sandi salah.',exists:'Nama pengguna sudah dipakai.',locked:'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.',full:'Pendaftaran sudah penuh.',busy:'Server sibuk, coba lagi.',server:'Terjadi kesalahan server.'};
+function api(b){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
+function status(t){stxt=t;var e=$('#sst');if(e)e.textContent=t;}
+function hashPw(u,p){var enc=new TextEncoder();
+  return crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']).then(function(k){
+    return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('hidupsehat:'+u),iterations:100000,hash:'SHA-256'},k,256);
+  }).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});}
+function adopt(d,rev){S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);srvRev=rev;dirty=false;
+  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'.r',String(rev));localStorage.removeItem(KEY+'.d');}catch(e){}}
+function sched(){clearTimeout(pushT);status('Menyimpan…');pushT=setTimeout(function(){push();},1500);}
+function push(force){
+  if(!sess)return Promise.resolve();
+  if(busy){sched();return Promise.resolve();}
+  busy=true;var my=seq;
+  return api({action:'save',token:sess.token,data:S,baseRev:force?-1:srvRev}).then(function(j){
+    busy=false;
+    if(j.ok){srvRev=j.rev;dirty=(seq!==my);try{localStorage.setItem(KEY+'.r',String(srvRev));if(!dirty)localStorage.removeItem(KEY+'.d');}catch(e){}
+      if(dirty)sched();else status('Tersimpan ✓');return;}
+    if(j.error==='auth')return logout(true,'Sesi berakhir. Silakan masuk lagi.');
+    if(j.error==='conflict'){
+      if(confirm('Data di server lebih baru (diubah dari perangkat lain).\nOK = pakai data server.\nBatal = timpa dengan data di perangkat ini.')){adopt(j.data,j.rev);render();status('Tersimpan ✓');return;}
+      return push(true);}
+    status('Gagal menyimpan: '+(MSG[j.error]||j.error));
+  }).catch(function(){busy=false;status('Offline. Perubahan tersimpan di perangkat ini dan dikirim nanti.');});
+}
+function start(s){
+  sess=s;KEY='hidupsehat.u.'+s.user;S=load();
+  srvRev=+localStorage.getItem(KEY+'.r')||0;dirty=!!localStorage.getItem(KEY+'.d');
+  $('#acct').innerHTML='';$('#tabs').innerHTML='';$('#app').innerHTML='<p class="empty">Memuat data…</p>';
+  if(dirty){render();push();return;}
+  api({action:'load',token:s.token}).then(function(j){
+    if(!j.ok){if(j.error==='auth'){logout(true,'Sesi berakhir. Silakan masuk lagi.');return;}throw 0;}
+    if(j.data)adopt(j.data,j.rev);status('Tersimpan ✓');
+  }).catch(function(){status('Offline. Memakai data di perangkat ini.');}).then(function(){if(sess)render();});
+}
+function logout(auto,msg){
+  if(!auto&&dirty&&!confirm('Ada perubahan yang belum terkirim ke server. Keluar akan menghapusnya dari perangkat ini. Lanjut?'))return;
+  try{localStorage.removeItem(SK);if(!auto){localStorage.removeItem(KEY);localStorage.removeItem(KEY+'.r');localStorage.removeItem(KEY+'.d');}}catch(e){}
+  sess=null;S=null;clearTimeout(pushT);amode='in';render();
+  if(msg){var e=$('#aerr');if(e)e.textContent=msg;}
+}
+function authHtml(){var up=amode==='up';
+  return '<div class="card"><div class="chips"><button data-am="in" aria-pressed="'+!up+'">Masuk</button><button data-am="up" aria-pressed="'+up+'">Buat akun</button></div>'+
+  '<form id="authf"><div class="fld" style="grid-template-columns:1fr"><label>Nama pengguna<input id="au" autocomplete="username" autocapitalize="none" required></label>'+
+  '<label>Kata sandi<input id="ap" type="password" autocomplete="'+(up?'new-password':'current-password')+'" required></label>'+
+  (up?'<label>Ulangi kata sandi<input id="ap2" type="password" autocomplete="new-password" required></label>':'')+'</div>'+
+  '<p class="err" id="aerr"></p><button class="btn" type="submit">'+(up?'Buat akun':'Masuk')+'</button></form>'+
+  (up?'<p class="note">Nama pengguna 3–20 karakter: huruf kecil, angka, titik, garis bawah. Kata sandi minimal 8 karakter. Kata sandi yang lupa tidak bisa dipulihkan.</p>':'')+'</div>';}
+function migrate(u){try{var o=localStorage.getItem(LEGACY);
+  if(o&&confirm('Ditemukan data lama di perangkat ini. Pindahkan ke akun baru ini?')){localStorage.setItem('hidupsehat.u.'+u,o);localStorage.setItem('hidupsehat.u.'+u+'.d','1');localStorage.removeItem(LEGACY);}}catch(e){}}
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='authf')return;e.preventDefault();
+  var u=$('#au').value.trim().toLowerCase(),p=$('#ap').value,er=$('#aerr'),up=amode==='up';
+  if(!/^[a-z0-9._]{3,20}$/.test(u)){er.textContent='Nama pengguna 3–20 karakter: huruf kecil, angka, titik, garis bawah.';return;}
+  if(p.length<8){er.textContent='Kata sandi minimal 8 karakter.';return;}
+  if(up&&p!==$('#ap2').value){er.textContent='Kata sandi tidak sama.';return;}
+  er.textContent='Memproses…';
+  hashPw(u,p).then(function(h){return api({action:up?'register':'login',user:u,pw:h});}).then(function(j){
+    if(!j.ok){er.textContent=MSG[j.error]||('Gagal: '+j.error);return;}
+    var s={user:u,token:j.token};localStorage.setItem(SK,JSON.stringify(s));if(up)migrate(u);start(s);
+  }).catch(function(){er.textContent='Tidak bisa terhubung ke server. Cek internet dan pengaturan API.';});
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&dirty&&sess)push();});
+/* tema */
+var TH=[['auto','◐ Otomatis'],['light','☀ Terang'],['dark','☾ Gelap']];
+function curTheme(){try{return localStorage.getItem('hidupsehat.theme')||'auto';}catch(e){return 'auto';}}
+function applyTheme(m){var r=document.documentElement;if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
+  try{localStorage.setItem('hidupsehat.theme',m);}catch(e){}
+  var l=TH.filter(function(x){return x[0]===m;})[0][1],b=$('#thm');b.textContent=l;b.setAttribute('aria-label','Tema: '+l.slice(2)+'. Ketuk untuk mengganti.');}
+function cycleTheme(){var i=TH.map(function(x){return x[0];}).indexOf(curTheme());applyTheme(TH[(i+1)%3][0]);}
+/* grafik berat badan */
+function chartCard(){
+  var all=S.weights.slice().sort(function(a,b){return a.date.localeCompare(b.date);}),ws=all;
+  if(wr>0){var c=new Date();c.setDate(c.getDate()-wr);var ck=dk(c);ws=all.filter(function(x){return x.date>=ck;});}
+  var chips='<div class="chips">'+[[7,'7 hari'],[30,'30 hari'],[90,'90 hari'],[0,'Semua']].map(function(p){return '<button data-wr="'+p[0]+'" aria-pressed="'+(wr===p[0])+'">'+p[1]+'</button>';}).join('')+'</div>',body;
+  if(ws.length<2)body='<p class="empty">Grafik muncul setelah ada minimal 2 catatan berat badan pada rentang ini.</p>';
+  else{
+    var tw=parseFloat(P().tw)||0,W=480,H=260,L=46,R=14,T=14,B=30;
+    var ts=function(s){var a=s.split('-');return new Date(+a[0],a[1]-1,+a[2],12).getTime();};
+    var x0=ts(ws[0].date),x1=ts(ws[ws.length-1].date),vs=ws.map(function(x){return x.w;});if(tw)vs.push(tw);
+    var lo=Math.floor(Math.min.apply(null,vs)-0.5),hi=Math.ceil(Math.max.apply(null,vs)+0.5);
+    var X=function(t){return L+(x1===x0?0:(t-x0)/(x1-x0))*(W-L-R);},Y=function(v){return T+(hi-v)/(hi-lo)*(H-T-B);};
+    var g='',i,v;for(i=0;i<=4;i++){v=lo+(hi-lo)*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="var(--mute)" font-size="14">'+v.toFixed(1)+'</text>';}
+    var pts=ws.map(function(x){return [X(ts(x.date)).toFixed(1),Y(x.w).toFixed(1)];});
+    var dl=function(s){var a=s.split('-');return +a[2]+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][a[1]-1];};
+    var tg=tw?'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(tw)+'" y2="'+Y(tw)+'" stroke="var(--sleep)" stroke-width="2" stroke-dasharray="6 4"/><text x="'+(W-R)+'" y="'+(Y(tw)-5)+'" text-anchor="end" fill="var(--sleep)" font-size="14">Target '+tw+' kg</text>':'';
+    var f=ws[0],l=ws[ws.length-1],df=l.w-f.w;
+    var sum=(Math.abs(df)<0.05?'Berat tidak berubah':(df<0?'Turun ':'Naik ')+Math.abs(df).toFixed(1)+' kg')+' ('+f.w+' → '+l.w+' kg, '+dl(f.date)+' – '+dl(l.date)+').';
+    body='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Grafik berat badan. '+sum+'">'+g+tg+
+      '<polyline points="'+pts.map(function(p){return p.join(',');}).join(' ')+'" fill="none" stroke="var(--move)" stroke-width="3" stroke-linejoin="round"/>'+
+      pts.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="var(--move)"/>';}).join('')+
+      '<text x="'+L+'" y="'+(H-8)+'" fill="var(--mute)" font-size="14">'+dl(f.date)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" fill="var(--mute)" font-size="14">'+dl(l.date)+'</text></svg><p class="date">'+sum+'</p>';
+  }
+  return '<h2>Grafik berat badan</h2><div class="card">'+chips+body+'</div>';
+}
+/* mulai */
+applyTheme(curTheme());
+(function(){var s=null;try{s=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
+  if(API.indexOf('http')!==0){$('#app').innerHTML='<p class="err">Alamat API belum diisi. Isi variabel API di index.html.</p>';return;}
+  if(s&&s.token)start(s);else render();})();
 </script>
 </body>
 </html>
