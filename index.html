@@ -120,6 +120,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .rc,.sx,.sx label{min-width:0}.sx label span{min-width:0}
 .sx{flex-wrap:wrap;gap:6px 12px}.sx label{flex:1 1 150px}
 .sx img.g{width:min(100%,220px);height:auto;aspect-ratio:220/92;object-fit:cover}
+.sx img.g2{width:min(100%,180px);height:auto;aspect-ratio:180/164;object-fit:cover}
 </style>
 </head>
 <body>
@@ -668,11 +669,11 @@ var GX={
 5:['Full Body + Abs','30-45 menit',[['pushup','Push-up','3 x 10'],['squat','Squat','3 x 15'],['super','Superman','3 x 12'],['bike','Bicycle Crunch','3 x 20'],['plank','Plank','3 x 30-40 detik']]],
 6:['Cardio + Core','30-45 menit',[['walk','Jalan cepat','20 menit'],['mount','Mountain Climbers','3 x 20'],['dead','Dead Bug','3 x 12'],['legr','Leg Raise','2 x 10']]],
 0:['Istirahat','',[['bed','Pemulihan otot','istirahatkan tubuh'],['bed','Tidur 7-9 jam','jaga kualitas tidur'],['walk','Boleh jalan santai','opsional']]]};
-var GI={pushup:1,knee:1,plank:1,crunch:1,legr:1,mount:1};
+var GI={pushup:1,knee:1,plank:1,crunch:1,legr:1,mount:1,jack:2,squat:2,lunge:2,bridge:2,revc:2,side:2};
 function gymHtml(dn){
   var g=GX[dn],d=((S.gx||{})[dk(new Date())])||[],n=0;
   var rows=g[2].map(function(x,i){var id=dn+'_'+i,c=d.indexOf(id)>-1;if(c)n++;
-    return '<div class="sx'+(c?' dn':'')+'">'+(GI[x[0]]?'<img class="g" src="latihan-'+x[0]+'.jpg" alt="Contoh gerakan '+x[1]+'" width="220" height="92" loading="lazy">':SV(PS[x[0]]))+'<label><input type="checkbox" data-gx="'+id+'"'+(c?' checked':'')+'><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></label></div>';}).join('');
+    return '<div class="sx'+(c?' dn':'')+'">'+(GI[x[0]]?'<img class="g'+(GI[x[0]]>1?'2':'')+'" src="latihan-'+x[0]+'.jpg" alt="Contoh gerakan '+x[1]+'" width="'+(GI[x[0]]>1?180:220)+'" height="'+(GI[x[0]]>1?164:92)+'" loading="lazy">':SV(PS[x[0]]))+'<label><input type="checkbox" data-gx="'+id+'"'+(c?' checked':'')+'><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></label></div>';}).join('');
   return '<details class="fd" data-fd="gx"'+(openFd.gx!==false?' open':'')+'><summary>Latihan hari ini: '+g[0]+(g[1]?' ('+g[1]+')':'')+' · '+n+'/'+g[2].length+'</summary>'+rows+(dn?'<p class="note">Pemanasan 5 menit sebelum latihan. Istirahat 60-90 detik antar set.</p>':'')+'</details>';}
 /* aplikasi dapat dipasang (PWA) */
 var dip=null;
