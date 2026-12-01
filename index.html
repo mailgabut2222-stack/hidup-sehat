@@ -112,6 +112,8 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 .rr .ic,.ib .ic{width:30px;height:30px}
 .sx{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sx svg{flex:none;width:76px;height:76px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px}.sx label{flex:1}.tl .sx input{margin:0;width:20px;height:20px;flex:none;accent-color:var(--move)}.sx.dn b{text-decoration:line-through;color:var(--mute)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand img{border-radius:10px;flex:none}.brand h1{font-size:1.6rem;line-height:1.1}.cb{width:40px;height:40px;min-height:0;border-radius:50%;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}.cb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.cb[hidden]{display:none}
+.sx img{flex:none;width:112px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.err:empty{display:none}
 </style>
 </head>
 <body>
@@ -211,7 +213,7 @@ function vCatat(){
   var t=dk(new Date()),w=S.water[t]||0,wg=waterGoal(),cg=calGoal(),ct=calToday(t);
   var list=(S.cal[t]||[]).map(function(c,i){return '<li><div><b>'+esc(c.name)+'</b><small>'+c.kcal+' kkal</small></div><button class="ic rm" data-del="cal:'+i+'" aria-label="Hapus '+esc(c.name)+'" title="Hapus">'+IC.trash+'</button></li>';}).join('');
   return '<h2>Air minum</h2><div class="card"><p class="big" style="font-size:2rem">'+w+' ml</p><div class="bar s"><i style="width:'+pctw(w,wg)+'%;background:var(--sleep)"></i></div><p class="date" style="margin-top:8px">Target '+wg+' ml'+(P().w?'':', isi berat badan di Profil untuk target pribadi')+'</p>'+
-   '<div class="row"><button class="btn" data-water="250">+ Gelas 250</button><button class="btn" data-water="500">+ Botol 500</button></div></div>'+
+   '<div class="row"><button class="sm" data-water="250">+ 250 ml</button><button class="sm" data-water="500">+ 500 ml</button></div></div>'+
    '<h2>Kalori hari ini</h2><div class="card"><p class="big" style="font-size:2rem">'+ct+' kkal</p>'+(cg?'<div class="bar s"><i style="width:'+pctw(ct,cg)+'%;background:var(--meal)"></i></div><p class="date" style="margin-top:8px">Target sekitar '+cg+' kkal, sisa '+Math.max(0,cg-ct)+'</p>':'<p class="date">Isi Profil untuk melihat target kalori.</p>')+'</div>'+
    '<ul class="list" style="margin-top:10px">'+(list||'<p class="empty">Belum ada makanan tercatat hari ini.</p>')+'</ul>'+
    '<div class="row"><input type="text" id="cn" list="fl" autocomplete="off" placeholder="Ketik menu, mis. 2 telur rebus + nasi merah" aria-label="Nama makanan"><input type="number" id="ck" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><p class="note" id="hint">Ketik menu, kkal terisi otomatis sebagai perkiraan. Bisa diubah manual.</p><datalist id="fl">'+FOODS.map(function(f){return '<option value="'+f[0]+'">';}).join('')+'</datalist><div class="row"><button class="btn" data-add="cal">Tambah makanan</button></div><p class="err" id="err"></p>';}
@@ -241,7 +243,7 @@ function vProfil(){
   var est=bmr()?'<h2>Estimasi harianmu</h2><div class="card"><p style="margin:0">Kebutuhan kalori sekitar <b>'+maint()+' kkal</b>. Target kalori <b>'+calGoal()+' kkal</b>, target air <b>'+waterGoal()+' ml</b>.</p><p class="note">Ini perkiraan umum dari rumus standar, bukan saran medis. Untuk target penurunan berat yang besar atau kondisi kesehatan tertentu, konsultasikan ke dokter atau ahli gizi.</p></div>':'<p class="empty">Lengkapi usia, tinggi, dan berat badan untuk melihat target kalori dan air.</p>';
   var gap=(p.tw&&lw)?'<p class="date" style="margin-top:8px">Berat terakhir '+lw+' kg, target '+p.tw+' kg, selisih '+Math.abs(lw-p.tw).toFixed(1)+' kg.</p>':'';
   return chartCard()+'<h2>Data diri</h2><div class="card"><div class="fld"><label>Jenis kelamin'+sel('ps',[['p','Perempuan'],['l','Laki-laki']],p.sex)+'</label><label>Usia<input type="number" id="pa" min="10" max="100" value="'+p.age+'"></label><label>Tinggi (cm)<input type="number" id="ph" min="100" max="230" value="'+p.h+'"></label><label>Berat (kg)<input type="number" id="pw" min="30" max="250" step="0.1" value="'+p.w+'"></label><label>Aktivitas'+sel('pc',[[1.2,'Jarang bergerak'],[1.4,'Ringan, 1-3x/minggu'],[1.6,'Sedang, 3-5x/minggu'],[1.8,'Sering, 6-7x/minggu']],p.act)+'</label><label>Tujuan'+sel('pg',[['turun','Menurunkan berat'],['jaga','Menjaga berat'],['naik','Menaikkan berat']],p.goal)+'</label><label>Target berat (kg)<input type="number" id="pt" min="30" max="250" step="0.1" value="'+p.tw+'"></label></div><div class="row"><button class="btn" data-add="profile">Simpan profil</button></div></div>'+est+
-   gap+'<p class="note">Berat badan harian dicatat di tab Hari ini.</p><p class="err" id="err"></p>';}
+   gap+'<p class="note">Berat badan harian dicatat di tab Hari ini.</p><p class="err" id="err"></p>'+myFoodsCard();}
 
 function ico(p){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
 var IC={menu:ico('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>'),edit:ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),trash:ico('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>')};
@@ -393,10 +395,8 @@ function foodBlock(t,key,ids,label){
     sum+=c.kcal;
     li+='<div class="fl"><div><b>'+esc(c.name)+'</b><small>'+c.kcal+' kkal</small></div><button class="ic rm" data-del="cal:'+idx+'" aria-label="Hapus '+esc(c.name)+'" title="Hapus">'+IC.trash+'</button></div>';
   });
-  var ord=S.myFoods.map(function(f,i){return i;}).sort(function(a,b){return (S.myFoods[b].m===key)-(S.myFoods[a].m===key);}),chips=ord.slice(0,6).map(function(i){var f=S.myFoods[i];return '<button class="sm" data-quick="'+key+':'+i+'">'+esc(f.name)+' · '+f.kcal+'</button>';}).join('');
   return '<details class="fd" data-fd="'+key+'"'+(openFd[key]?' open':'')+'><summary>'+label+(sum?' · '+sum+' kkal':'')+'</summary>'+li+
-    (chips?'<p class="note" style="margin:6px 0 0">Pilihan tersimpan, ketuk untuk menambah:</p><div class="chips">'+chips+'</div>':'')+
-    '<div class="ff"><div class="row"><input type="text" class="fn" list="fl" autocomplete="off" placeholder="Makanan, mis. 2 telur rebus + nasi merah" aria-label="Nama makanan"><input type="number" class="fk" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><p class="note hint">Ketik menu, kkal terisi otomatis sebagai perkiraan. Bisa diubah manual.</p><p class="note">Menu dan kkal yang dicatat otomatis tersimpan di pilihan.</p><div class="row"><button class="btn" data-addfood="'+key+'">Tambah makanan</button></div><p class="err ferr"></p></div></details>';
+    '<div class="ff"><div class="row"><input type="text" class="fn" list="fl" autocomplete="off" placeholder="Makanan, mis. 2 telur rebus + nasi merah" aria-label="Nama makanan"><input type="number" class="fk" min="1" max="5000" placeholder="kkal" aria-label="Kalori"></div><p class="note hint">Ketik menu, kkal terisi otomatis sebagai perkiraan. Bisa diubah manual.</p><div class="row"><button class="btn" data-addfood="'+key+'">Tambah makanan</button></div><p class="err ferr"></p></div></details>';
 }
 function myFoodsCard(){
   var li=S.myFoods.map(function(f,i){return '<div class="fl"><div><b>'+esc(f.name)+'</b><small>'+f.kcal+' kkal</small></div><button class="ic rm" data-del="myf:'+i+'" aria-label="Hapus '+esc(f.name)+'" title="Hapus">'+IC.trash+'</button></div>';}).join('');
@@ -405,9 +405,8 @@ function myFoodsCard(){
 }
 function waterCard(t){
   var w=S.water[t]||0,wg=waterGoal();
-  return '<h2>Air minum</h2><div class="card"><p class="big" style="font-size:2rem">'+w+' ml</p><div class="bar s"><i style="width:'+pctw(w,wg)+'%;background:var(--sleep)"></i></div><p class="date" style="margin-top:8px">Target '+wg+' ml'+(P().w?'':', isi berat badan di Profil untuk target pribadi')+'</p>'+
-    '<div class="row"><input type="number" id="wml" min="1" max="3000" inputmode="numeric" placeholder="Isi sendiri, ml (mis. 350)" aria-label="Jumlah air manual dalam ml"><button class="btn" data-add="water">Tambah air</button></div><p class="err" id="errwm"></p>'+
-    '<div class="row"><button class="btn" data-water="250">+ Gelas 250</button><button class="btn" data-water="500">+ Botol 500</button></div></div>';
+  return '<h2>Air minum</h2><div class="card"><p class="big" style="font-size:2rem">'+w+' ml</p><div class="bar s"><i style="width:'+pctw(w,wg)+'%;background:var(--sleep)"></i></div><p class="date" style="margin-top:8px">Target '+wg+' ml'+(P().w?'':' (isi berat di Profil)')+'</p>'+
+    '<div class="row"><button class="sm" data-water="250">+ 250 ml</button><button class="sm" data-water="500">+ 500 ml</button><input type="number" id="wml" min="1" max="3000" inputmode="numeric" placeholder="ml" aria-label="Jumlah air manual dalam ml"><button class="sm" data-add="water">Tambah</button></div><p class="err" id="errwm"></p></div>';
 }
 function weightCard(t){
   var ws=S.weights.slice().sort(function(a,b){return a.date.localeCompare(b.date);});
@@ -418,12 +417,12 @@ function weightCard(t){
   else info='Belum ada catatan berat badan.';
   var cur=tw?tw.w:(prev?prev.w:''),tg=(P().tw&&cur)?' Target '+P().tw+' kg, selisih '+Math.abs(cur-P().tw).toFixed(1)+' kg.':'';
   var hist=ws.slice(-7).reverse().map(function(x){return '<div class="fl"><div><b>'+x.w+' kg</b></div><small>'+x.date+'</small></div>';}).join('');
-  return '<h2>Berat badan harian</h2><div class="card"><div class="row" style="margin-top:0"><input type="number" id="lwt" min="30" max="250" step="0.1" value="'+(tw?tw.w:'')+'" placeholder="kg" aria-label="Berat badan hari ini"><button class="btn" data-add="weight">Simpan berat</button></div><p class="date" style="margin-top:8px">'+info+tg+'</p><p class="err" id="errw"></p>'+
+  return '<h2>Berat badan harian</h2><div class="card"><div class="row" style="margin-top:0"><input type="number" id="lwt" min="30" max="250" step="0.1" value="'+(tw?tw.w:'')+'" placeholder="kg" aria-label="Berat badan hari ini"><button class="btn" data-add="weight">Simpan berat</button></div><p class="err" id="errw"></p>'+
     (hist?'<details class="fd" data-fd="wh"'+(openFd.wh?' open':'')+'><summary>Riwayat berat badan</summary>'+hist+'</details>':'')+'</div>';
 }
-function calCard(t){
+function calCard(t,mealIds){
   var c=calToday(t),cg=calGoal();
-  return '<h2>Kalori hari ini</h2><div class="card"><p class="big" style="font-size:2rem">'+c+' kkal</p>'+(cg?'<div class="bar s"><i style="width:'+pctw(c,cg)+'%;background:var(--meal)"></i></div><p class="date" style="margin-top:8px">Target sekitar '+cg+' kkal, sisa '+Math.max(0,cg-c)+'</p>':'<p class="date">Isi Profil untuk melihat target kalori.</p>')+'</div>';
+  return '<h2>Kalori hari ini</h2><div class="card"><p class="big" style="font-size:2rem">'+c+' kkal</p>'+(cg?'<div class="bar s"><i style="width:'+pctw(c,cg)+'%;background:var(--meal)"></i></div><p class="date" style="margin-top:8px">Target sekitar '+cg+' kkal, sisa '+Math.max(0,cg-c)+'</p>':'<p class="date">Isi Profil untuk melihat target kalori.</p>')+foodBlock(t,'other',mealIds,'Makanan di luar jadwal makan')+'</div>';
 }
 function vHari(){
   var now=new Date(),t=dk(now),dn=now.getDay(),done=S.done[t]||[],items=dayItems(t,dn);
@@ -447,10 +446,9 @@ function vHari(){
   var n=items.filter(function(i){return done.indexOf(i.id)>-1;}).length,pct=items.length?Math.round(n/items.length*100):0;
   var ov=S.ov[t],changed=ov&&((ov.add||[]).length||(ov.hide||[]).length||Object.keys(ov.x||{}).length);
   return '<p class="date">'+FULL[dn]+', '+now.getDate()+' '+now.toLocaleDateString('id-ID',{month:'long'})+'</p><p class="big">'+n+' dari '+items.length+' selesai</p><div class="bar"><i style="width:'+pct+'%"></i></div>'+
-    waterCard(t)+weightCard(t)+calCard(t)+myFoodsCard()+
+    waterCard(t)+weightCard(t)+calCard(t,mealIds)+
     '<h2>Jadwal hari ini</h2><ul class="tl">'+rows+'</ul>'+
-    '<h2>Makanan di luar jadwal makan</h2><div class="card">'+foodBlock(t,'other',mealIds,'Catat camilan atau makanan lain')+'</div>'+
-    '<datalist id="fl">'+allFoods().map(function(f){return '<option value="'+esc(f[0])+'">';}).join('')+'</datalist>'+
+    '<datalist id="fl">'+allFoods().map(function(f){return '<option value="'+esc(f[0])+'" label="'+f[1]+' kkal">';}).join('')+'</datalist>'+
     '<h2>Tambah kegiatan hari ini</h2><div class="row" style="margin-top:0"><input type="time" id="at" value="12:00" aria-label="Jam"><input type="text" id="an" placeholder="Nama kegiatan" aria-label="Nama kegiatan"><button class="btn" data-add="today">Tambah</button></div><p class="err" id="errt"></p>'+
     (changed?'<div class="row"><button class="sm" data-reset="1">Kembalikan jadwal hari ini ke default</button></div>':'')+
     '<details id="defd"'+(openDef?' open':'')+'><summary>Atur jadwal default</summary><p class="note">Perubahan di sini berlaku untuk hari-hari berikutnya. Untuk mengubah hari ini saja, pakai tombol Ubah di atas.</p>'+vJadwal()+'</details>';
@@ -626,11 +624,12 @@ function chartCard(){
 /* peregangan: 5 gerakan default + checklist */
 var SV=function(b){return '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 92H94" stroke="var(--line)" stroke-width="3"/>'+b+'</svg>';};
 var STX=[
-['quad','Quad Stretch','Peregangan paha depan','30 detik setiap kaki',SV('<circle cx="50" cy="16" r="7"/><path d="M50 24V56V92M50 56L56 76L40 64M50 30L44 46L41 63M50 30L66 40"/>')],
-['ham','Hamstring Stretch','Peregangan paha belakang (kaki di kursi)','30 detik setiap kaki',SV('<circle cx="51" cy="27" r="7"/><path d="M64 72H92M66 72V92M90 72V92M92 72V50M30 56V92M30 56L44 36M30 56L66 70M44 36L58 60"/>')],
-['child',"Child's Pose",'Meregangkan punggung dan pinggang','45 detik',SV('<circle cx="72" cy="83" r="6"/><path d="M18 90H42M42 90V72Q54 62 66 76M66 76L92 88"/>')],
-['cobra','Cobra Stretch','Meregangkan bagian depan perut','20-30 detik',SV('<circle cx="68" cy="48" r="7"/><path d="M8 90H46M46 88Q60 82 64 62M60 72L62 90"/>')],
-['bfly','Butterfly Stretch','Meregangkan paha bagian dalam','30-45 detik',SV('<circle cx="50" cy="28" r="7"/><path d="M50 36V74M50 74L22 72L46 88M50 74L78 72L54 88M50 46L36 66M50 46L64 66"/>')]];
+['quad','Quad Stretch','Peregangan paha depan','30 detik setiap kaki',''],
+['ham','Hamstring Stretch','Peregangan paha belakang (kaki di kursi)','30 detik setiap kaki',''],
+['child',"Child's Pose",'Meregangkan punggung dan pinggang','45 detik',''],
+['cobra','Cobra Stretch','Meregangkan bagian depan perut','20-30 detik',''],
+['bfly','Butterfly Stretch','Meregangkan paha bagian dalam','30-45 detik','']];
+STX.forEach(function(x){x[4]='<img src="peregangan-'+x[0]+'.jpg" alt="Contoh gerakan '+x[1]+'" width="112" height="84" loading="lazy">';});
 function stxHtml(){
   var d=((S.st||{})[dk(new Date())])||[],n=STX.filter(function(x){return d.indexOf(x[0])>-1;}).length;
   return '<details class="fd" data-fd="stx"'+(openFd.stx!==false?' open':'')+'><summary>Peregangan 5 gerakan ('+n+'/5)</summary>'+STX.map(function(x){var c=d.indexOf(x[0])>-1;

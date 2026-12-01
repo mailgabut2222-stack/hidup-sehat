@@ -1,6 +1,6 @@
 // Service worker Hidup Sehat: jaringan dulu, cadangan dari cache saat offline
-const V = 'hidupsehat-v1';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'hidupsehat-v2';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'peregangan-quad.jpg', 'peregangan-ham.jpg', 'peregangan-child.jpg', 'peregangan-cobra.jpg', 'peregangan-bfly.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
