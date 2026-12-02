@@ -1,6 +1,6 @@
 // Service worker Hidup Sehat: jaringan dulu, cadangan dari cache saat offline
-const V = 'hidupsehat-v4';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'peregangan-quad.jpg', 'peregangan-ham.jpg', 'peregangan-child.jpg', 'peregangan-cobra.jpg', 'peregangan-bfly.jpg', 'latihan-pushup.jpg', 'latihan-knee.jpg', 'latihan-plank.jpg', 'latihan-crunch.jpg', 'latihan-legr.jpg', 'latihan-mount.jpg', 'latihan-jack.jpg', 'latihan-squat.jpg', 'latihan-lunge.jpg', 'latihan-bridge.jpg', 'latihan-revc.jpg', 'latihan-side.jpg'];
+const V = 'hidupsehat-v5';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'peregangan-quad.jpg', 'peregangan-ham.jpg', 'peregangan-child.jpg', 'peregangan-cobra.jpg', 'peregangan-bfly.jpg', 'latihan-pushup.jpg', 'latihan-knee.jpg', 'latihan-plank.jpg', 'latihan-crunch.jpg', 'latihan-legr.jpg', 'latihan-mount.jpg', 'latihan-jack.jpg', 'latihan-squat.jpg', 'latihan-lunge.jpg', 'latihan-bridge.jpg', 'latihan-revc.jpg', 'latihan-side.jpg', 'latihan-super.jpg', 'latihan-bike.jpg', 'latihan-dead.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
