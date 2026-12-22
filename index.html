@@ -121,6 +121,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sx{flex-wrap:wrap;gap:6px 12px}.sx label{flex:1 1 150px}
 .sx img.g{width:min(100%,220px);height:auto;aspect-ratio:220/92;object-fit:cover}
 .sx img.g2{width:min(100%,180px);height:auto;aspect-ratio:180/164;object-fit:cover}
+#alm{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px}#alm .alc{background:var(--surface);color:var(--ink);border-radius:20px;padding:24px;max-width:340px;width:100%;text-align:center}#alm .alt{font-size:2.4rem;font-weight:700;margin:0}#alm h2{margin:6px 0}
 </style>
 </head>
 <body>
@@ -250,7 +251,7 @@ function vProfil(){
   var est=bmr()?'<h2>Estimasi harianmu</h2><div class="card"><p style="margin:0">Kebutuhan kalori sekitar <b>'+maint()+' kkal</b>. Target kalori <b>'+calGoal()+' kkal</b>, target air <b>'+waterGoal()+' ml</b>.</p><p class="note">Ini perkiraan umum dari rumus standar, bukan saran medis. Untuk target penurunan berat yang besar atau kondisi kesehatan tertentu, konsultasikan ke dokter atau ahli gizi.</p></div>':'<p class="empty">Lengkapi usia, tinggi, dan berat badan untuk melihat target kalori dan air.</p>';
   var gap=(p.tw&&lw)?'<p class="date" style="margin-top:8px">Berat terakhir '+lw+' kg, target '+p.tw+' kg, selisih '+Math.abs(lw-p.tw).toFixed(1)+' kg.</p>':'';
   return chartCard()+'<h2>Data diri</h2><div class="card"><div class="fld"><label>Jenis kelamin'+sel('ps',[['p','Perempuan'],['l','Laki-laki']],p.sex)+'</label><label>Usia<input type="number" id="pa" min="10" max="100" value="'+p.age+'"></label><label>Tinggi (cm)<input type="number" id="ph" min="100" max="230" value="'+p.h+'"></label><label>Berat (kg)<input type="number" id="pw" min="30" max="250" step="0.1" value="'+p.w+'"></label><label>Aktivitas'+sel('pc',[[1.2,'Jarang bergerak'],[1.4,'Ringan, 1-3x/minggu'],[1.6,'Sedang, 3-5x/minggu'],[1.8,'Sering, 6-7x/minggu']],p.act)+'</label><label>Tujuan'+sel('pg',[['turun','Menurunkan berat'],['jaga','Menjaga berat'],['naik','Menaikkan berat']],p.goal)+'</label><label>Target berat (kg)<input type="number" id="pt" min="30" max="250" step="0.1" value="'+p.tw+'"></label></div><div class="row"><button class="btn" data-add="profile">Simpan profil</button></div></div>'+est+
-   gap+'<p class="note">Berat badan harian dicatat di tab Hari ini.</p><p class="err" id="err"></p>'+myFoodsCard();}
+   gap+'<p class="note">Berat badan harian dicatat di tab Hari ini.</p><p class="err" id="err"></p>'+myFoodsCard()+remCard();}
 
 function ico(p){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
 var IC={menu:ico('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>'),edit:ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),trash:ico('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>')};
@@ -483,6 +484,10 @@ document.addEventListener('click',function(e){
   if(d.wr!==undefined){wr=+d.wr;render();return;}
   if(d.themeT){cycleTheme();return;}
   if(d.logout){logout();return;}
+  if(d.ics){exportIcs();return;}
+  if(d.alm){almAct(d.alm);return;}
+  if(d.pushon){enablePush();return;}
+  if(d.pushoff){disablePush();return;}
   if(act(d))return;
   if(d.addfood!==undefined){
     var ff=b.closest('.ff'),fn=ff.querySelector('.fn').value.trim(),fk=parseInt(ff.querySelector('.fk').value,10),fe=ff.querySelector('.ferr');
@@ -523,6 +528,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target;
+  if(t.dataset.rem){var rr=RM();if(t.dataset.rem==='alarm')rr.alarm=t.checked;else rr.lead=+t.value;save();render();return;}
+  if(t.dataset.remk){RM().kinds[t.dataset.remk]=t.checked?1:0;save();render();return;}
   if(t.dataset.gx){var gk=dk(new Date());S.gx=S.gx||{};var ga=S.gx[gk]||[];S.gx[gk]=t.checked?ga.concat(t.dataset.gx):ga.filter(function(x){return x!==t.dataset.gx;});save();render();return;}
   if(t.dataset.stx){var sk=dk(new Date());S.st=S.st||{};var sa=S.st[sk]||[];S.st[sk]=t.checked?sa.concat(t.dataset.stx):sa.filter(function(x){return x!==t.dataset.stx;});save();render();return;}
   if(t.dataset.done){var k=dk(new Date());var arr=S.done[k]||[];
@@ -550,7 +557,7 @@ function push(force){
   return api({action:'save',token:sess.token,data:S,baseRev:force?-1:srvRev}).then(function(j){
     busy=false;
     if(j.ok){srvRev=j.rev;dirty=(seq!==my);try{localStorage.setItem(KEY+'.r',String(srvRev));if(!dirty)localStorage.removeItem(KEY+'.d');}catch(e){}
-      if(dirty)sched();else status('Tersimpan ✓');return;}
+      if(dirty)sched();else{status('Tersimpan ✓');pushSync();}return;}
     if(j.error==='auth')return logout(true,'Sesi berakhir. Silakan masuk lagi.');
     if(j.error==='conflict'){
       if(confirm('Data di server lebih baru (diubah dari perangkat lain).\nOK = pakai data server.\nBatal = timpa dengan data di perangkat ini.')){adopt(j.data,j.rev);render();status('Tersimpan ✓');return;}
@@ -566,7 +573,7 @@ function start(s){
   api({action:'load',token:s.token}).then(function(j){
     if(!j.ok){if(j.error==='auth'){logout(true,'Sesi berakhir. Silakan masuk lagi.');return;}throw 0;}
     if(j.data)adopt(j.data,j.rev);status('Tersimpan ✓');
-  }).catch(function(){status('Offline. Memakai data di perangkat ini.');}).then(function(){if(sess)render();});
+  }).catch(function(){status('Offline. Memakai data di perangkat ini.');}).then(function(){if(sess){render();pushSync();}});
 }
 function logout(auto,msg){
   if(!auto&&dirty&&!confirm('Ada perubahan yang belum terkirim ke server. Keluar akan menghapusnya dari perangkat ini. Lanjut?'))return;
@@ -681,6 +688,108 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dip
 window.addEventListener('appinstalled',function(){dip=null;$('#inst').hidden=true;});
 $('#inst').onclick=function(){if(!dip)return;dip.prompt();dip.userChoice.then(function(){dip=null;$('#inst').hidden=true;});};
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+/* ekspor jadwal ke kalender (.ics) */
+function remCard(){
+  var r=RM(),f=!!localStorage.getItem(KEY+'.fcm'),ks=[['meal','Makan'],['move','Latihan'],['sleep','Bangun & tidur'],['other','Lainnya']];
+  return '<h2>Pengingat</h2><div class="card"><label class="chk"><input type="checkbox" data-rem="alarm"'+(r.alarm?' checked':'')+'> Alarm suara saat aplikasi terbuka</label>'+
+  '<div class="row"><label>Ingatkan <select data-rem="lead">'+[0,5,10,15].map(function(n){return '<option value="'+n+'"'+(r.lead===n?' selected':'')+'>'+(n?n+' menit sebelum':'tepat waktu')+'</option>';}).join('')+'</select></label></div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0">'+ks.map(function(k){return '<label class="chk"><input type="checkbox" data-remk="'+k[0]+'"'+(r.kinds[k[0]]?' checked':'')+'> '+k[1]+'</label>';}).join('')+'</div>'+
+  '<div class="row"><button class="sm" data-alm="test">Uji bunyi alarm</button>'+(f?'<button class="sm" data-pushoff="1">Matikan notifikasi</button>':'<button class="sm" data-pushon="1">Aktifkan notifikasi</button>')+'</div>'+
+  '<p class="note" id="pm">'+(f?'Notifikasi aktif di perangkat ini, termasuk saat aplikasi tertutup.':'Notifikasi saat aplikasi tertutup belum aktif di perangkat ini.')+'</p>'+
+  '<p class="note">Notifikasi memakai nada notifikasi HP. Bunyi alarm berulang hanya terdengar saat aplikasi terbuka. Jadwal diperbarui otomatis tiap kali Anda mengubahnya.</p>'+
+  '<div class="row"><label>Kalender <select id="icl"><option value="0">tepat waktu</option><option value="5">5 menit sebelum</option><option value="10">10 menit sebelum</option><option value="15">15 menit sebelum</option></select></label><button class="sm" data-ics="1">Ekspor ke kalender</button></div><p class="note" id="icm"></p></div>';}
+function exportIcs(){
+  var lead=+(($('#icl')||{}).value)||0,now=new Date(),P2=function(n){return (n<10?'0':'')+n;},DY=['SU','MO','TU','WE','TH','FR','SA'],ev={},keys=[];
+  var stamp=now.getUTCFullYear()+P2(now.getUTCMonth()+1)+P2(now.getUTCDate())+'T'+P2(now.getUTCHours())+P2(now.getUTCMinutes())+P2(now.getUTCSeconds())+'Z';
+  var ie=function(t){return String(t).replace(/\\/g,'\\\\').replace(/[,;]/g,'\\$&').replace(/\n/g,'\\n');};
+  var fold=function(l){var o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74);}return o+l;};
+  for(var dn=0;dn<7;dn++){dayItems('',dn).forEach(function(i){
+    var ti=i.title+(/gym|berat|beban|angkat/i.test(i.title)&&GX[dn]?' - '+GX[dn][0]:''),k=i.time+'|'+ti;
+    if(!ev[k]){ev[k]={t:i.time,ti:ti,ds:[],m:i.k==='move'?(parseInt(i.sub)||30):(i.k==='meal'?30:15)};keys.push(k);}
+    ev[k].ds.push(dn);});}
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hidup Sehat//ID','CALSCALE:GREGORIAN','X-WR-CALNAME:Hidup Sehat'];
+  keys.forEach(function(k){
+    var e=ev[k],best=null;
+    e.ds.forEach(function(d){var c=new Date(now.getFullYear(),now.getMonth(),now.getDate());c.setDate(c.getDate()+((d-c.getDay()+7)%7));if(!best||c<best)best=c;});
+    var ymd=best.getFullYear()+P2(best.getMonth()+1)+P2(best.getDate()),h=+e.t.slice(0,2),mi=+e.t.slice(3,5),en=Math.min(h*60+mi+e.m,1439);
+    var slug=e.ti.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    L.push('BEGIN:VEVENT','UID:hs-'+e.t.replace(':','')+'-'+slug+'@hidupsehat','DTSTAMP:'+stamp,
+      'DTSTART:'+ymd+'T'+P2(h)+P2(mi)+'00','DTEND:'+ymd+'T'+P2(Math.floor(en/60))+P2(en%60)+'00',
+      e.ds.length===7?'RRULE:FREQ=DAILY':'RRULE:FREQ=WEEKLY;BYDAY='+e.ds.map(function(d){return DY[d];}).join(','),
+      fold('SUMMARY:'+ie(e.ti)),'DESCRIPTION:Hidup Sehat','BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+ie(e.ti)),'TRIGGER:-PT'+lead+'M','END:VALARM','END:VEVENT');});
+  L.push('END:VCALENDAR');
+  var b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='jadwal-hidup-sehat.ics';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  var m=$('#icm');if(m)m.textContent='File jadwal-hidup-sehat.ics terunduh ('+keys.length+' kegiatan). Buka file itu untuk mengimpor ke kalender.';
+}
+/* alarm di aplikasi + notifikasi push (Firebase) */
+var FB={apiKey:'AIzaSyBlGAbBW93pa3vPmV0N3OntY2UG40vA-n4',authDomain:'hidup-sehat-78389.firebaseapp.com',projectId:'hidup-sehat-78389',messagingSenderId:'1091392087042',appId:'1:1091392087042:web:7807edf3b58c56da5cf31b'},VAPID='BCb6P_gTpZolGRyMjNcU-mSJt5XDFQpU--C-aFyaGM2k1JPQgKXA5zdapniLTpLBPdhO1Qlwjp2cPE_cLgavY5Y';
+var firedK={},beepI=null,actx=null,curAlarm=null,lastSched='';
+function p2(n){return (n<10?'0':'')+n;}
+function RM(){var r=S.rem=S.rem||{};if(r.alarm===undefined)r.alarm=true;if(r.lead===undefined)r.lead=0;r.kinds=r.kinds||{meal:1,move:1,sleep:1,other:1};return r;}
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
+['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,unlockAudio,{passive:true});});
+function beep(){if(!actx)return;try{[0,0.25,0.5].forEach(function(d){var o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+d;o.type='square';o.frequency.value=880;g.gain.value=0.4;o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.15);});}catch(e){}}
+function stopAlarm(){clearInterval(beepI);beepI=null;curAlarm=null;var e=$('#alm');if(e)e.remove();}
+function fireAlarm(it){
+  if(it.key){if(firedK[it.key])return;firedK[it.key]=1;}
+  stopAlarm();curAlarm=it;
+  var el=document.createElement('div');el.id='alm';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Alarm');
+  el.innerHTML='<div class="alc"><p class="alt">'+esc(it.time||'')+'</p><h2>'+esc(it.title)+'</h2><p>'+esc(it.sub||'')+'</p><div class="act" style="justify-content:center"><button class="btn" data-alm="stop">Hentikan</button><button class="sm" data-alm="snz">Tunda 5 menit</button></div></div>';
+  document.body.appendChild(el);el.querySelector('button').focus();
+  beep();beepI=setInterval(beep,1000);var me=it;setTimeout(function(){if(curAlarm===me)stopAlarm();},90000);
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}
+  if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification(it.title,{body:it.sub||'',icon:'icon-192.png',tag:'hs-alarm',renotify:true,requireInteraction:true});});
+}
+function almAct(a){
+  if(a==='stop'){stopAlarm();return;}
+  if(a==='snz'){var it=curAlarm;stopAlarm();if(it)setTimeout(function(){it.key=null;fireAlarm(it);},300000);return;}
+  if(a==='test'){unlockAudio();fireAlarm({time:'Uji',title:'Uji alarm',sub:'Jika Anda mendengar bunyi, alarm berfungsi. Pastikan volume media HP cukup keras.'});}
+}
+function alarmTick(){
+  if(!sess||!S)return;var r=RM();if(!r.alarm)return;
+  var now=new Date(),t=dk(now),mn=now.getHours()*60+now.getMinutes(),done=(S.done&&S.done[t])||[];
+  dayItems(t,now.getDay()).forEach(function(i){
+    if(!r.kinds[i.k]||done.indexOf(i.id)>-1)return;
+    var m=(+i.time.slice(0,2))*60+(+i.time.slice(3,5))-r.lead;if(m!==mn)return;
+    fireAlarm({key:'hs-'+t+'T'+p2(Math.floor(m/60))+':'+p2(m%60)+'|'+i.title,time:i.time,title:i.title,sub:r.lead?'Mulai '+i.time+' ('+r.lead+' menit lagi)':(i.sub||'')});});
+}
+setInterval(alarmTick,10000);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='alarm')fireAlarm({key:(d.tag||'')+'|'+d.title,time:'',title:d.title,sub:d.body});});
+function buildSched(){
+  var r=RM(),out=[],now=new Date(),ns=dk(now)+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
+  for(var n=0;n<7;n++){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+n),t=dk(d),done=(S.done&&S.done[t])||[];
+    dayItems(t,d.getDay()).forEach(function(i){
+      if(!r.kinds[i.k]||done.indexOf(i.id)>-1)return;
+      var m=(+i.time.slice(0,2))*60+(+i.time.slice(3,5))-r.lead;if(m<0)return;
+      var a=t+'T'+p2(Math.floor(m/60))+':'+p2(m%60);if(a<ns)return;
+      out.push({a:a,t:i.title,b:r.lead?'Mulai '+i.time+' ('+r.lead+' menit lagi)':(i.sub||'')});});}
+  return out;}
+function pushSync(force){
+  if(!sess||!S||!localStorage.getItem(KEY+'.fcm'))return;
+  var sc=buildSched(),js=JSON.stringify(sc);if(!force&&js===lastSched)return;lastSched=js;
+  api({action:'pushsync',token:sess.token,tz:-new Date().getTimezoneOffset(),sched:sc}).catch(function(){lastSched='';});}
+function pushMsg(t){var e=$('#pm');if(e)e.textContent=t;}
+function loadFb(cb){
+  if(window.firebase&&firebase.messaging)return cb();
+  var u=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'],i=0;
+  (function nx(){if(i>=u.length)return cb();var el=document.createElement('script');el.src=u[i++];el.onload=nx;el.onerror=function(){cb('Gagal memuat layanan notifikasi. Cek koneksi internet.');};document.head.appendChild(el);})();}
+function enablePush(){
+  if(!FB.apiKey||!VAPID){pushMsg('Firebase belum diisi di index.html (variabel FB dan VAPID).');return;}
+  if(!('Notification' in window)||!('serviceWorker' in navigator)){pushMsg('Browser ini tidak mendukung notifikasi.');return;}
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){pushMsg('Izin notifikasi tidak diberikan. Aktifkan lewat pengaturan situs atau aplikasi di HP.');return;}
+    pushMsg('Menghubungkan…');
+    loadFb(function(err){
+      if(err){pushMsg(err);return;}
+      if(!firebase.apps.length)firebase.initializeApp(FB);
+      navigator.serviceWorker.ready.then(function(reg){return firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});}).then(function(tk){
+        if(!tk)throw new Error('token kosong');
+        return api({action:'pushreg',token:sess.token,fcm:tk,tz:-new Date().getTimezoneOffset(),sched:buildSched()}).then(function(j){
+          if(!j.ok)throw new Error(j.error);localStorage.setItem(KEY+'.fcm',tk);lastSched='';render();pushMsg('Notifikasi aktif di perangkat ini.');});
+      }).catch(function(e){pushMsg('Gagal: '+(e&&e.message||e));});});});}
+function disablePush(){var f=localStorage.getItem(KEY+'.fcm');localStorage.removeItem(KEY+'.fcm');render();if(f&&sess)api({action:'pushoff',token:sess.token,fcm:f}).catch(function(){});}
 /* mulai */
 applyTheme(curTheme());
 (function(){var s=null;try{s=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
