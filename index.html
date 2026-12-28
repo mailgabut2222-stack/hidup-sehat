@@ -696,7 +696,7 @@ function remCard(){
   '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0">'+ks.map(function(k){return '<label class="chk"><input type="checkbox" data-remk="'+k[0]+'"'+(r.kinds[k[0]]?' checked':'')+'> '+k[1]+'</label>';}).join('')+'</div>'+
   '<div class="row"><button class="sm" data-alm="test">Uji bunyi alarm</button>'+(f?'<button class="sm" data-pushoff="1">Matikan notifikasi</button>':'<button class="sm" data-pushon="1">Aktifkan notifikasi</button>')+'</div>'+
   '<p class="note" id="pm">'+(f?'Notifikasi aktif di perangkat ini, termasuk saat aplikasi tertutup.':'Notifikasi saat aplikasi tertutup belum aktif di perangkat ini.')+'</p>'+
-  '<p class="note">Notifikasi memakai nada notifikasi HP. Bunyi alarm berulang hanya terdengar saat aplikasi terbuka. Jadwal diperbarui otomatis tiap kali Anda mengubahnya.</p>'+
+  '<p class="note">Setiap alarm atau jadwal juga memunculkan notifikasi (butuh izin notifikasi), baik aplikasi terbuka maupun tertutup. Notifikasi memakai nada notifikasi HP; bunyi alarm berulang hanya terdengar saat aplikasi terbuka. Jadwal diperbarui otomatis tiap kali Anda mengubahnya.</p>'+
   '<div class="row"><label>Kalender <select id="icl"><option value="0">tepat waktu</option><option value="5">5 menit sebelum</option><option value="10">10 menit sebelum</option><option value="15">15 menit sebelum</option></select></label><button class="sm" data-ics="1">Ekspor ke kalender</button></div><p class="note" id="icm"></p></div>';}
 function exportIcs(){
   var lead=+(($('#icl')||{}).value)||0,now=new Date(),P2=function(n){return (n<10?'0':'')+n;},DY=['SU','MO','TU','WE','TH','FR','SA'],ev={},keys=[];
@@ -740,12 +740,12 @@ function fireAlarm(it){
   document.body.appendChild(el);el.querySelector('button').focus();
   beep();beepI=setInterval(beep,1000);var me=it;setTimeout(function(){if(curAlarm===me)stopAlarm();},90000);
   try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}
-  if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification(it.title,{body:it.sub||'',icon:'icon-192.png',tag:'hs-alarm',renotify:true,requireInteraction:true});});
+  if(!it.noNotif&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification(it.title,{body:it.sub||'',icon:'icon-192.png',badge:'icon-192.png',tag:it.key||('hs-snz-'+Date.now()),renotify:false,requireInteraction:true,vibrate:[300,150,300,150,300]});});
 }
 function almAct(a){
   if(a==='stop'){stopAlarm();return;}
   if(a==='snz'){var it=curAlarm;stopAlarm();if(it)setTimeout(function(){it.key=null;fireAlarm(it);},300000);return;}
-  if(a==='test'){unlockAudio();fireAlarm({time:'Uji',title:'Uji alarm',sub:'Jika Anda mendengar bunyi, alarm berfungsi. Pastikan volume media HP cukup keras.'});}
+  if(a==='test'){unlockAudio();var go=function(){fireAlarm({time:'Uji',title:'Uji alarm',sub:'Jika Anda mendengar bunyi, alarm berfungsi. Pastikan volume media HP cukup keras.'});};if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(go,go);else go();}
 }
 function alarmTick(){
   if(!sess||!S)return;var r=RM();if(!r.alarm)return;
@@ -756,7 +756,7 @@ function alarmTick(){
     fireAlarm({key:'hs-'+t+'T'+p2(Math.floor(m/60))+':'+p2(m%60)+'|'+i.title,time:i.time,title:i.title,sub:r.lead?'Mulai '+i.time+' ('+r.lead+' menit lagi)':(i.sub||'')});});
 }
 setInterval(alarmTick,10000);
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='alarm')fireAlarm({key:(d.tag||'')+'|'+d.title,time:'',title:d.title,sub:d.body});});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='alarm')fireAlarm({key:(d.tag||'')+'|'+d.title,time:'',title:d.title,sub:d.body,noNotif:true});});
 function buildSched(){
   var r=RM(),out=[],now=new Date(),ns=dk(now)+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
   for(var n=0;n<7;n++){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+n),t=dk(d),done=(S.done&&S.done[t])||[];
